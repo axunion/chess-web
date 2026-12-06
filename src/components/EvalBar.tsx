@@ -10,12 +10,11 @@ interface EvalBarProps {
   flipped: boolean;
 }
 
-/** "+1.4", "-0.3", or "M3"/"M-2" for a forced mate; "–" while unevaluated —
- * either no evaluation at all, or one whose engine reply never carried an
- * `info score` line (both render identically, so a genuinely even position
- * never looks like one the engine simply hasn't scored yet). */
+/** "+1.4", "-0.3", or "M3"/"M-2" for a forced mate; empty while unevaluated
+ * (no evaluation yet, or an engine reply without an `info score` line), so
+ * the bar rests at 50/50 without a score that could pass for a real "+0.0". */
 function formatEvaluation(evaluation: EngineEvaluation | null): string {
-  if (!evaluation) return "–";
+  if (!evaluation) return "";
   if (evaluation.kind === "mate") return `M${evaluation.value}`;
   const pawns = evaluation.value / 100;
   return pawns >= 0 ? `+${pawns.toFixed(1)}` : pawns.toFixed(1);
@@ -40,9 +39,7 @@ export function EvalBar(props: EvalBarProps) {
       classList={{ [styles.flipped]: props.flipped }}
       role="img"
       aria-label={
-        props.evaluation
-          ? `Evaluation: ${text()}`
-          : "Evaluation: not yet available"
+        props.evaluation ? `Evaluation: ${text()}` : "Evaluation: pending"
       }
     >
       <div class={styles.bar}>
