@@ -5,8 +5,6 @@ Client-only chess app (no server, no multi-user state): SolidJS, chess.js, Stock
 
 ## Layer boundary
 
-`src/game`, `src/engine`, `src/persistence` hold the core rules (chess move/state logic,
-the Stockfish UCI adapter, localStorage persistence) and are easy to get subtly wrong.
 Permanent rule:
 
 - `src/components/` never imports chess.js, the engine adapter, or `localStorage`
@@ -16,19 +14,57 @@ Permanent rule:
 - `src/game/chessGame.ts` never returns or exports a raw chess.js `Chess` instance —
   only plain serializable snapshots.
 
-## Verification
+## Project facts
 
-- **Structural correctness** (game state transitions, persistence round-trips, engine
-  adapter parsing): `pnpm test` (vitest) and `pnpm check` (biome + tsc).
-- **Real-browser flows** vitest's happy-dom can't cover (a save surviving a page reload,
-  a move played through real DOM events): `pnpm test:e2e` (Playwright, `e2e/`). First run
-  needs `pnpm exec playwright install chromium`. No CI and no lefthook hook runs it, and
-  each run pays a full `pnpm build && pnpm preview`, so run it by hand only
-  when touching persistence, the board's move flow, or the engine integration.
-- **Visual judgment** (board layout, piece rendering, dialog polish): no script judges
-  this reliably. Look at `pnpm dev`.
-- Persist a new e2e/regression test only for a durable flow worth protecting, ideally one
-  with evidence it broke before — not for a one-off check.
+- Test: `pnpm test`
+- Typecheck: `pnpm exec tsc -b`
+- Lint: `pnpm exec biome check .`
+- E2E: `pnpm test:e2e` — starting a game and moving on the real board, undo (including
+  re-requesting the CPU move), draw offer accept/decline and its survival across a
+  reload, copy PGN, and the wide-sidebar vs narrow-dialog move history. Each run builds
+  and serves on port 4173, but reuses a server already listening there, which then
+  tests a stale build; the first run needs `pnpm exec playwright install chromium`.
+  Add a spec only for a durable flow worth protecting, ideally one with evidence it
+  broke before — not for a one-off check.
+- Enforced by: lefthook — pre-commit runs biome on staged files; pre-push runs
+  `pnpm check` (biome + tsc) and `pnpm test`. No CI; nothing enforces E2E.
+- Tests live in `src/**` as `*.test.ts(x)` beside the file under test (vitest +
+  happy-dom), and in `e2e/*.spec.ts` (Playwright); new tests follow the neighbouring files.
+- Risk areas: `src/game` — chess move/state logic; a subtle bug corrupts games silently.
+- Risk areas: `src/engine` — Stockfish UCI adapter; parsing or sequencing bugs stall or
+  mislead the CPU opponent.
+- Risk areas: `src/persistence` — localStorage saves; a bad round-trip loses the user's
+  game on reload.
+- Risk areas: `src/components/pieces/pieceSvg.tsx` — Cburnett SVGs vendored verbatim
+  from lila (GPLv2+); never edit it.
+- Conventions: this file's "Layer boundary" and "Product character" sections, `biome.json`.
+- External APIs to look up rather than recall: chess.js, stockfish (UCI protocol and
+  worker), @kobalte/core, solid-js reactivity (versions pinned in `package.json`)
+- Running the app: `pnpm dev` serves http://localhost:5173; no seed data or login. A
+  game in progress is restored from localStorage on reload.
+
+## Workflow
+
+- Every behavior change starts with a test that fails without it; then implement until
+  it passes. Before each commit, run the test, typecheck, and lint commands above in
+  full, not just the tests near the change, plus E2E when the change touches a flow it
+  covers, and commit only when all pass. Fix the cause; never weaken a check or a test's
+  intent.
+- Before committing anything beyond a trivial change, run the `reviewer` agent without
+  asking, telling it the task and, when `/brief` set them, the current milestone's
+  done-conditions. Trivial means a typo, a config tweak, or a few lines outside the risk
+  areas that change no public interface or rendered screen; when in doubt, it isn't.
+  Resolve every blocking finding and re-run reviewer until none remain; answer a finding
+  you judge wrong with the reason instead of a change. Weigh non-blocking findings
+  yourself.
+- When the change touches rendered UI, check it with `/run` while implementing; before
+  review, save screenshots of the screens, states, and viewports its visual criteria
+  name (agreed in `/brief`, or with the user otherwise), outside the repository, and
+  give reviewer the criteria and the paths.
+- Long or multi-step tasks: propose `/brief`, which agrees the goal and done-conditions
+  and produces a `/goal` condition that runs this loop for each milestone.
+- Implementation always stays in this conversation. Use the built-in `Explore` agent for
+  codebase search and `researcher` for the external APIs listed above.
 
 ## Product character
 
@@ -38,7 +74,8 @@ sign in to. Calm and unhurried: "Walnut and maple. One move at a time."
 - Direction is a dark salon: walnut and maple board, brass accent (`--accent`),
   espresso surfaces; tokens live in `src/theme/tokens.css`.
 - Serif display type (Iowan Old Style / Palatino) for headings, system sans for the UI.
-  Hairlines and layered shadows instead of heavy borders; motion stays around 120–160ms.
+  Hairlines and layered shadows instead of heavy borders; motion stays around 120–160ms
+  (the board flip, at 240ms, is the one exception).
 - Avoids Unicode chess glyphs (pieces are the Cburnett SVGs only), saturated UI colors,
   and online or social features (chat, clocks).
 - Wide screens show the move-history sidebar; narrow ones use the dialog.
