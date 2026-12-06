@@ -1,9 +1,23 @@
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGameStore } from "../store/gameStore";
 import { GameMenu } from "./GameMenu";
 
-afterEach(cleanup);
+/** Pins the layout GameMenu sees via matchMedia, instead of relying on how
+    happy-dom evaluates the rem-based wide-layout query. */
+function stubWideLayout(matches: boolean): void {
+  vi.spyOn(window, "matchMedia").mockReturnValue({
+    matches,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  } as unknown as MediaQueryList);
+}
+
+beforeEach(() => stubWideLayout(false));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** Kobalte's menu trigger opens on pointerdown (not click) for non-touch pointers. */
 function openMenu(): void {
@@ -42,7 +56,7 @@ describe("GameMenu", () => {
     expect(screen.getByText("Return to Title")).not.toBeNull();
   });
 
-  it("also offers Move History and Flip Board in the game menu regardless of game state", () => {
+  it("also offers Move History and Flip Board in the narrow layout's game menu", () => {
     const store = createGameStore();
     render(() => (
       <GameMenu
@@ -59,6 +73,26 @@ describe("GameMenu", () => {
     openMenu();
     expect(screen.getByText("Move History")).not.toBeNull();
     expect(screen.getByText("Flip Board")).not.toBeNull();
+  });
+
+  it("leaves Move History out of the wide layout's menu, where the sidebar shows it", () => {
+    stubWideLayout(true);
+    const store = createGameStore();
+    render(() => (
+      <GameMenu
+        state={store.state}
+        onQuit={vi.fn()}
+        onResign={vi.fn()}
+        onFlip={vi.fn()}
+        onUndo={vi.fn()}
+        onOfferDraw={vi.fn()}
+        getPgn={store.getPgn}
+      />
+    ));
+
+    openMenu();
+    expect(screen.getByText("Flip Board")).not.toBeNull();
+    expect(screen.queryByText("Move History")).toBeNull();
   });
 
   it("asks for confirmation before resigning, and only calls onResign once confirmed", () => {

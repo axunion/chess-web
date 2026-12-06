@@ -32,6 +32,11 @@ type ConfirmAction = "resign" | "quit";
 /** How long the "Copied" feedback stays visible after Copy PGN is selected. */
 const COPIED_FEEDBACK_MS = 1500;
 
+/** GameContainer.module.css's wide-layout query, where the sidebar already
+    shows the move history — keep in sync with it. */
+const WIDE_LAYOUT_QUERY =
+  "(min-width: 64rem), (orientation: landscape) and (max-height: 32rem)";
+
 /** Overflow menu for in-game actions, at the end of the game screen's header row. */
 export function GameMenu(props: GameMenuProps) {
   const [confirmAction, setConfirmAction] = createSignal<ConfirmAction | null>(
@@ -43,6 +48,12 @@ export function GameMenu(props: GameMenuProps) {
   onCleanup(() => clearTimeout(copiedTimer));
 
   const isPlaying = () => props.state.status.kind === "playing";
+
+  const wideQuery = window.matchMedia(WIDE_LAYOUT_QUERY);
+  const [isWide, setIsWide] = createSignal(wideQuery.matches);
+  const onWideChange = (e: MediaQueryListEvent) => setIsWide(e.matches);
+  wideQuery.addEventListener("change", onWideChange);
+  onCleanup(() => wideQuery.removeEventListener("change", onWideChange));
 
   function handleConfirm(action: ConfirmAction): void {
     setConfirmAction(null);
@@ -75,13 +86,15 @@ export function GameMenu(props: GameMenuProps) {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content class={styles.menuContent}>
-              <DropdownMenu.Item
-                class={styles.menuItem}
-                onSelect={() => setHistoryOpen(true)}
-              >
-                <History size={16} />
-                Move History
-              </DropdownMenu.Item>
+              <Show when={!isWide()}>
+                <DropdownMenu.Item
+                  class={styles.menuItem}
+                  onSelect={() => setHistoryOpen(true)}
+                >
+                  <History size={16} />
+                  Move History
+                </DropdownMenu.Item>
+              </Show>
               <DropdownMenu.Item class={styles.menuItem} onSelect={copyPgn}>
                 <Clipboard size={16} />
                 Copy PGN
