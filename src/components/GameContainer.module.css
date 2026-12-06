@@ -38,9 +38,9 @@
 }
 
 /* Portrait (phones, tablets): one column exactly as wide as the board frame,
-   so every row shares the board's left and right edges. The header is pinned
-   to the top and the auto margins on the two player slots center the
-   card–board–card cluster in the remaining height.
+   so every row shares the board's left and right edges. .container centers
+   the whole column, header included, so spare height splits above and below
+   it instead of opening a gap between the header and the opponent's card.
 
    --board-size height term: every non-board row in the worst case (cpu):
      .container padding 2 × --pad (≤ 1rem)           2rem
@@ -69,7 +69,6 @@
   flex-direction: column;
   gap: 0.75rem;
   width: calc(var(--board-size) + var(--frame));
-  min-height: calc(100svh - 2 * var(--pad));
 }
 
 .headerSlot {
@@ -91,14 +90,9 @@
 /* min-width: 0 lets PlayerCard's own ellipsis handle a long label/engine
    status instead of the slot's automatic minimum size forcing it wider than
    the column and clipping it past .container's overflow: hidden. */
-.opponentSlot {
-  min-width: 0;
-  margin-top: auto;
-}
-
+.opponentSlot,
 .selfSlot {
   min-width: 0;
-  margin-bottom: auto;
 }
 
 /* Phones (portrait, and short landscape windows) trade outer margin for
@@ -164,7 +158,6 @@
     row-gap: 0.75rem;
     width: auto;
     height: calc(var(--board-size) + var(--frame));
-    min-height: 0;
   }
 
   .layout.hasEval {
@@ -185,12 +178,10 @@
   }
 
   .opponentSlot {
-    margin: 0;
     grid-area: opponent;
   }
 
   .selfSlot {
-    margin: 0;
     grid-area: self;
   }
 
