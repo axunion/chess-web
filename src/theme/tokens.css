@@ -35,6 +35,10 @@
     230 218 196 /
     10%
   ); /* subtle divider/border, in place of drop shadows */
+  --card-active-edge: rgb(
+    var(--accent-rgb) /
+    35%
+  ); /* brass hairline around the player card whose side is to move */
 
   /* Typography */
   --font-display:

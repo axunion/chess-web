@@ -9,7 +9,7 @@ interface PlayerCardProps {
   color: Color;
   /** `color`'s material lead over the opponent; 0 (or negative) shows no badge. */
   advantage: number;
-  /** Whether it's `color`'s turn right now — lights the turn dot. */
+  /** Whether it's `color`'s turn right now — lights the turn dot and the card's brass edge. */
   active: boolean;
   /** Player-card label, e.g. "White"/"Black" (pvp) or "You"/"Stockfish · Normal" (cpu). */
   label: string;
@@ -50,6 +50,7 @@ export function PlayerCard(props: PlayerCardProps) {
   return (
     <section
       class={styles.card}
+      data-active={props.active ? "true" : undefined}
       aria-label={`${props.label} — captured pieces${props.active ? ", to move" : ""}`}
     >
       <span

@@ -102,6 +102,57 @@ describe("PlayerCard", () => {
     ).not.toBeNull();
   });
 
+  it("exposes the side to move as a data-active state for styling", () => {
+    render(() => (
+      <>
+        <PlayerCard
+          pieces={[]}
+          color="w"
+          advantage={0}
+          active={true}
+          label="White"
+        />
+        <PlayerCard
+          pieces={[]}
+          color="b"
+          advantage={0}
+          active={false}
+          label="Black"
+        />
+      </>
+    ));
+    expect(
+      screen
+        .getByLabelText("White — captured pieces, to move")
+        .getAttribute("data-active"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByLabelText("Black — captured pieces")
+        .hasAttribute("data-active"),
+    ).toBe(false);
+  });
+
+  it("renders no captures row content when nothing has been captured", () => {
+    const { container } = render(() => (
+      <PlayerCard
+        pieces={[]}
+        color="w"
+        advantage={0}
+        active={false}
+        label="White"
+      />
+    ));
+    // The desktop layout hides the captures row via :empty, so it must hold
+    // no nodes at all (not even whitespace) until something is captured.
+    const section = container.querySelector("section");
+    const rows = [...(section?.children ?? [])].filter(
+      (el) => el.tagName === "DIV",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].childNodes).toHaveLength(0);
+  });
+
   it("renders the accessory slot", () => {
     render(() => (
       <PlayerCard

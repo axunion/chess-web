@@ -1,9 +1,9 @@
 /* One row on phones and in the landscape sidebar (dot · name · engine status
    … captures · +N) so the board gets the height. Roomy desktops wrap the
-   captures onto a second full-width row (see the @media block). The fixed
-   min-height keeps both cards the same height whether or not anything has
-   been captured, so the board never shifts. GameContainer's --board-size
-   budget assumes the 3rem phone height. */
+   captures onto a second full-width row (see the @media block). On phones
+   the fixed min-height keeps both cards the same height whether or not
+   anything has been captured, so the board never shifts; GameContainer's
+   --board-size budget assumes that 3rem height. */
 .card {
   display: flex;
   align-items: center;
@@ -13,6 +13,16 @@
   background: var(--surface-raised);
   border-radius: var(--radius);
   box-shadow: var(--shadow-panel);
+  transition: box-shadow var(--dur-fade) var(--ease-move);
+}
+
+/* The side to move gets a brass hairline and a left accent edge — readable
+   at a glance from across the room, where the dot alone is not. */
+.card[data-active] {
+  box-shadow:
+    inset 2px 0 0 var(--accent),
+    inset 0 0 0 1px var(--card-active-edge),
+    var(--shadow-panel);
 }
 
 .dot {
@@ -129,6 +139,13 @@
     flex-basis: 100%;
     min-height: 1.75rem;
     margin-left: 0;
+  }
+
+  /* No captures yet: drop the row so the card fits its name line instead of
+     carrying an empty second row. The board sits in its own grid column
+     here, so the card growing on the first capture never moves it. */
+  .captures:empty {
+    display: none;
   }
 
   .piece {
