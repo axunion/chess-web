@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/*.svg", "!public/stockfish", "!.claude/**/*.md"]
+    "includes": ["**", "!**/*.svg", "!public/stockfish"]
   },
   "formatter": {
     "enabled": true,
