@@ -43,6 +43,35 @@ describe("Chessboard", () => {
     expect(e2.getAttribute("aria-pressed")).not.toBe("true");
   });
 
+  it("keeps the selected square in its own highlight state, apart from the last-move squares", () => {
+    const store = createGameStore();
+    render(() => (
+      <Chessboard state={store.state} onTapSquare={store.tapSquare} />
+    ));
+    for (const [from, to] of [
+      ["e2", "e4"],
+      ["e7", "e5"],
+      ["g1", "f3"],
+      ["b8", "c6"],
+      ["f1", "c4"],
+    ] as const) {
+      store.tapSquare(from);
+      store.tapSquare(to);
+    }
+    store.tapSquare("g8");
+
+    const selected = screen.getByLabelText("g8, black knight");
+    const lastFrom = screen.getByLabelText("f1, empty");
+    const lastTo = screen.getByLabelText("c4, white bishop");
+    expect(selected.getAttribute("aria-pressed")).toBe("true");
+    const highlight = (el: HTMLElement) =>
+      [...el.classList].filter((c) => /selected|lastMove/.test(c));
+    expect(highlight(lastFrom)).toEqual(highlight(lastTo));
+    expect(highlight(lastFrom)).toHaveLength(1);
+    expect(highlight(selected)).toHaveLength(1);
+    expect(highlight(selected)).not.toEqual(highlight(lastFrom));
+  });
+
   it("keeps the same DOM node for a moved piece, so the translate transition slides instead of teleporting", () => {
     const store = createGameStore();
     const { container } = render(() => (

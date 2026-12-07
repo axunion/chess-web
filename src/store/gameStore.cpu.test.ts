@@ -229,6 +229,43 @@ describe("gameStore (CPU)", () => {
       expect(store.state.selected).toBeNull();
     });
 
+    it("accepts the human's first move while the engine is still warming up", async () => {
+      const engine = createControllableEngine();
+      const store = createGameStore(() => engine.adapter);
+      store.newGame({ mode: "cpu", difficulty: "normal", playerColor: "w" });
+      expect(store.state.engine).toBe("loading"); // init() still pending
+
+      store.tapSquare("e2");
+      store.tapSquare("e4");
+      expect(store.state.history.map((e) => e.san)).toEqual(["e4"]);
+
+      engine.resolveInit();
+      await flushAsync();
+
+      expect(store.state.engine).toBe("thinking");
+      expect(engine.bestMoveCalls).toHaveLength(1);
+      expect(engine.bestMoveCalls[0].fen).toBe(store.state.fen);
+    });
+
+    it("lands in error on the CPU's turn when warm-up fails after the human moved, and retry requests the reply", async () => {
+      const engine = createControllableEngine();
+      const store = createGameStore(() => engine.adapter);
+      store.newGame({ mode: "cpu", difficulty: "normal", playerColor: "w" });
+      store.tapSquare("e2");
+      store.tapSquare("e4");
+
+      engine.rejectInit(new Error("wasm failed"));
+      await flushAsync();
+      expect(store.state.engine).toBe("error");
+      expect(store.state.turn).toBe("b");
+
+      store.retryEngine();
+      engine.resolveInit();
+      await flushAsync();
+      expect(engine.bestMoveCalls).toHaveLength(1);
+      expect(engine.bestMoveCalls[0].fen).toBe(store.state.fen);
+    });
+
     it("ignores tapSquare when it isn't the human's turn yet (engine not ready)", async () => {
       const engine = createControllableEngine();
       const store = createGameStore(() => engine.adapter);

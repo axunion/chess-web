@@ -105,9 +105,13 @@ export function createGameStore(
     drawOffer: false,
   });
 
-  /** Taps are ignored while the engine is busy or the game is over. */
+  /**
+   * Taps are ignored while the engine is thinking, on the CPU's turn, while a
+   * promotion is pending, or once the game is over. "loading" alone doesn't lock: on the human's turn it is
+   * only the background warm-up, and on the CPU's turn the turn check locks.
+   */
   function isInputLocked(): boolean {
-    if (state.engine === "thinking" || state.engine === "loading") return true;
+    if (state.engine === "thinking") return true;
     if (
       state.config.mode === "cpu" &&
       state.turn !== state.config.playerColor

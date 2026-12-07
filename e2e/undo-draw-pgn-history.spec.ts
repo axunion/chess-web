@@ -141,6 +141,14 @@ test("desktop-width move history panel shows moves live without opening the dial
   ).toBeVisible();
   await expect(page.getByText("e4", { exact: true })).toBeVisible();
 
+  // The sidebar already shows the history, so the menu doesn't repeat it.
+  await openMenu(page);
+  await expect(page.getByRole("menuitem", { name: "Copy PGN" })).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Move History" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
   await page.setViewportSize({ width: 500, height: 900 });
   await expect(
     page.getByRole("heading", { name: "Move History" }),

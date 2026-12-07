@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGameStore } from "../store/gameStore";
 import { GameMenu } from "./GameMenu";
@@ -21,6 +22,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -42,11 +44,12 @@ describe("GameMenu", () => {
     expect(screen.getByText("Return to Title")).not.toBeNull();
   });
 
-  it("also offers Move History and Flip Board in the game menu regardless of game state", () => {
+  it("also offers Move History and Flip Board in the narrow layout's game menu", () => {
     const store = createGameStore();
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -61,12 +64,63 @@ describe("GameMenu", () => {
     expect(screen.getByText("Flip Board")).not.toBeNull();
   });
 
+  it("leaves Move History out of the wide layout's menu, where the sidebar shows it", () => {
+    const store = createGameStore();
+    render(() => (
+      <GameMenu
+        state={store.state}
+        historyInSidebar={true}
+        onQuit={vi.fn()}
+        onResign={vi.fn()}
+        onFlip={vi.fn()}
+        onUndo={vi.fn()}
+        onOfferDraw={vi.fn()}
+        getPgn={store.getPgn}
+      />
+    ));
+
+    openMenu();
+    expect(screen.getByText("Flip Board")).not.toBeNull();
+    expect(screen.queryByText("Move History")).toBeNull();
+  });
+
+  it("drops Move History from the menu and closes its dialog when the layout turns wide", () => {
+    const [wide, setWide] = createSignal(false);
+    const store = createGameStore();
+    render(() => (
+      <GameMenu
+        state={store.state}
+        historyInSidebar={wide()}
+        onQuit={vi.fn()}
+        onResign={vi.fn()}
+        onFlip={vi.fn()}
+        onUndo={vi.fn()}
+        onOfferDraw={vi.fn()}
+        getPgn={store.getPgn}
+      />
+    ));
+
+    openMenu();
+    selectMenuItem("Move History");
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.hasAttribute("data-expanded")).toBe(true);
+
+    setWide(true);
+    // Kobalte keeps closed content mounted until its exit animation ends,
+    // which happy-dom never fires, so check the closed state instead.
+    expect(dialog.hasAttribute("data-closed")).toBe(true);
+    openMenu();
+    expect(screen.getByText("Flip Board")).not.toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Move History" })).toBeNull();
+  });
+
   it("asks for confirmation before resigning, and only calls onResign once confirmed", () => {
     const onResign = vi.fn();
     const store = createGameStore();
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={onResign}
         onFlip={vi.fn()}
@@ -91,6 +145,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={onQuit}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -117,6 +172,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={onQuit}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -138,6 +194,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={onFlip}
@@ -159,6 +216,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -182,6 +240,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -203,6 +262,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -224,6 +284,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={vi.fn()}
@@ -250,6 +311,7 @@ describe("GameMenu", () => {
     render(() => (
       <GameMenu
         state={store.state}
+        historyInSidebar={false}
         onQuit={vi.fn()}
         onResign={vi.fn()}
         onFlip={vi.fn()}

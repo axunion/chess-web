@@ -12,7 +12,11 @@
 
   /* Feedback overlays (semi-transparent, layered on squares) */
   --hl-selected: rgb(224 184 51 / 55%);
-  --hl-last-move: rgb(200 160 60 / 45%);
+  --hl-selected-ring: rgb(
+    247 222 140 /
+    90%
+  ); /* pale brass ring that sets the selection apart from --hl-last-move */
+  --hl-last-move: rgb(200 160 60 / 35%);
   --hl-check: rgb(196 42 42 / 58%); /* board overlay only, on king square */
   --hl-legal-on-light: rgb(30 20 10 / 55%); /* legal dot/ring on maple */
   --hl-legal-on-dark: rgb(255 244 214 / 60%); /* legal dot/ring on walnut */
@@ -35,6 +39,10 @@
     230 218 196 /
     10%
   ); /* subtle divider/border, in place of drop shadows */
+  --card-active-edge: rgb(
+    var(--accent-rgb) /
+    35%
+  ); /* brass hairline around the player card whose side is to move */
 
   /* Typography */
   --font-display:

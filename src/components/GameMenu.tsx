@@ -9,7 +9,7 @@ import {
   Home,
   Undo2,
 } from "lucide-solid";
-import { createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import type { GameState } from "../game/types";
 import { canOfferDraw, canUndo } from "../store/gameStore";
 import { AlertDialogShell } from "./AlertDialogShell";
@@ -19,6 +19,8 @@ import { MoveHistoryDialog } from "./MoveHistoryDialog";
 
 interface GameMenuProps {
   state: GameState;
+  /** The wide layout's sidebar shows the move history, so the menu doesn't. */
+  historyInSidebar: boolean;
   onQuit: () => void;
   onResign: () => void;
   onFlip: () => void;
@@ -43,6 +45,11 @@ export function GameMenu(props: GameMenuProps) {
   onCleanup(() => clearTimeout(copiedTimer));
 
   const isPlaying = () => props.state.status.kind === "playing";
+
+  // The sidebar takes over, so the dialog would only cover a duplicate.
+  createEffect(() => {
+    if (props.historyInSidebar) setHistoryOpen(false);
+  });
 
   function handleConfirm(action: ConfirmAction): void {
     setConfirmAction(null);
@@ -75,13 +82,15 @@ export function GameMenu(props: GameMenuProps) {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content class={styles.menuContent}>
-              <DropdownMenu.Item
-                class={styles.menuItem}
-                onSelect={() => setHistoryOpen(true)}
-              >
-                <History size={16} />
-                Move History
-              </DropdownMenu.Item>
+              <Show when={!props.historyInSidebar}>
+                <DropdownMenu.Item
+                  class={styles.menuItem}
+                  onSelect={() => setHistoryOpen(true)}
+                >
+                  <History size={16} />
+                  Move History
+                </DropdownMenu.Item>
+              </Show>
               <DropdownMenu.Item class={styles.menuItem} onSelect={copyPgn}>
                 <Clipboard size={16} />
                 Copy PGN
