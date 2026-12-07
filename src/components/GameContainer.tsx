@@ -1,4 +1,11 @@
-import { createMemo, createSignal, Match, Show, Switch } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  Match,
+  onCleanup,
+  Show,
+  Switch,
+} from "solid-js";
 import { materialAdvantage } from "../game/materialAdvantage";
 import type {
   Color,
@@ -42,6 +49,11 @@ function sideLabel(color: Color, config: GameConfig): string {
   return `Stockfish · ${capitalize(config.difficulty)}`;
 }
 
+/** GameContainer.module.css's wide-layout query, where the sidebar shows the
+    move history — keep in sync with it. */
+const WIDE_LAYOUT_QUERY =
+  "(min-width: 64rem), (orientation: landscape) and (max-height: 32rem)";
+
 export function GameContainer() {
   const store = createGameStore();
   // Restore a saved game on startup; land
@@ -60,6 +72,12 @@ export function GameContainer() {
   // flip stays sticky through a rematch in the same session.
   const [manualFlipOverride, setManualFlipOverride] = createSignal(false);
   const flipped = () => autoFlipped() !== manualFlipOverride();
+
+  const wideQuery = window.matchMedia(WIDE_LAYOUT_QUERY);
+  const [isWide, setIsWide] = createSignal(wideQuery.matches);
+  const onWideChange = (e: MediaQueryListEvent) => setIsWide(e.matches);
+  wideQuery.addEventListener("change", onWideChange);
+  onCleanup(() => wideQuery.removeEventListener("change", onWideChange));
   const playerColor = () =>
     store.state.config.mode === "cpu" ? store.state.config.playerColor : "w";
   const opponentColor = () => (playerColor() === "w" ? "b" : "w");
@@ -118,6 +136,7 @@ export function GameContainer() {
               <span class={styles.wordmark}>Chess</span>
               <GameMenu
                 state={store.state}
+                historyInSidebar={isWide()}
                 onQuit={returnToTitle}
                 onResign={() =>
                   // CPU games always resign the human's side; PvP resigns whoever's

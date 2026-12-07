@@ -109,10 +109,10 @@
   min-height: 0;
 }
 
-/* This query is repeated in EvalBar.module.css (vertical bar), GameMenu.tsx
-   (hides its Move History item) and, for its landscape clause, in the phone
-   --pad query above; the roomy-desktop one below in PlayerCard, EngineStatus
-   and Chessboard — keep them in sync.
+/* This query is repeated in EvalBar.module.css (vertical bar),
+   GameContainer.tsx (drops GameMenu's Move History item) and, for its
+   landscape clause, in the phone --pad query above; the roomy-desktop one
+   below in PlayerCard, EngineStatus and Chessboard — keep them in sync.
 
    Wide layout — desktops, and phones held landscape (too short for the
    stacked column): board on the left, one sidebar column on the right whose

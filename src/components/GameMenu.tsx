@@ -9,7 +9,7 @@ import {
   Home,
   Undo2,
 } from "lucide-solid";
-import { createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import type { GameState } from "../game/types";
 import { canOfferDraw, canUndo } from "../store/gameStore";
 import { AlertDialogShell } from "./AlertDialogShell";
@@ -19,6 +19,8 @@ import { MoveHistoryDialog } from "./MoveHistoryDialog";
 
 interface GameMenuProps {
   state: GameState;
+  /** The wide layout's sidebar shows the move history, so the menu doesn't. */
+  historyInSidebar: boolean;
   onQuit: () => void;
   onResign: () => void;
   onFlip: () => void;
@@ -32,11 +34,6 @@ type ConfirmAction = "resign" | "quit";
 /** How long the "Copied" feedback stays visible after Copy PGN is selected. */
 const COPIED_FEEDBACK_MS = 1500;
 
-/** GameContainer.module.css's wide-layout query, where the sidebar already
-    shows the move history — keep in sync with it. */
-const WIDE_LAYOUT_QUERY =
-  "(min-width: 64rem), (orientation: landscape) and (max-height: 32rem)";
-
 /** Overflow menu for in-game actions, at the end of the game screen's header row. */
 export function GameMenu(props: GameMenuProps) {
   const [confirmAction, setConfirmAction] = createSignal<ConfirmAction | null>(
@@ -49,11 +46,10 @@ export function GameMenu(props: GameMenuProps) {
 
   const isPlaying = () => props.state.status.kind === "playing";
 
-  const wideQuery = window.matchMedia(WIDE_LAYOUT_QUERY);
-  const [isWide, setIsWide] = createSignal(wideQuery.matches);
-  const onWideChange = (e: MediaQueryListEvent) => setIsWide(e.matches);
-  wideQuery.addEventListener("change", onWideChange);
-  onCleanup(() => wideQuery.removeEventListener("change", onWideChange));
+  // The sidebar takes over, so the dialog would only cover a duplicate.
+  createEffect(() => {
+    if (props.historyInSidebar) setHistoryOpen(false);
+  });
 
   function handleConfirm(action: ConfirmAction): void {
     setConfirmAction(null);
@@ -86,7 +82,7 @@ export function GameMenu(props: GameMenuProps) {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content class={styles.menuContent}>
-              <Show when={!isWide()}>
+              <Show when={!props.historyInSidebar}>
                 <DropdownMenu.Item
                   class={styles.menuItem}
                   onSelect={() => setHistoryOpen(true)}
