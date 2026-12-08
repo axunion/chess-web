@@ -22,4 +22,11 @@ test("starts a Player vs Player game and makes a move on the real board", async 
   await expect(
     page.getByRole("button", { name: "e4, white pawn" }),
   ).toBeVisible();
+
+  // The restored game is playable, not just rendered: it is Black's turn.
+  await page.getByRole("button", { name: "e7, black pawn" }).click();
+  await page.getByRole("button", { name: "e5, empty" }).click();
+  await expect(
+    page.getByRole("button", { name: "e5, black pawn" }),
+  ).toBeVisible();
 });

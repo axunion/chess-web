@@ -22,12 +22,14 @@ Permanent rule:
 - E2E: `pnpm test:e2e` — starting a game and moving on the real board, undo (including
   re-requesting the CPU move), draw offer accept/decline and its survival across a
   reload, copy PGN, and the wide-sidebar vs narrow-dialog move history. Each run builds
-  and serves on port 4173, but reuses a server already listening there, which then
+  and serves on port 4173, but locally reuses a server already listening there, which then
   tests a stale build; the first run needs `pnpm exec playwright install chromium`.
   Add a spec only for a durable flow worth protecting, ideally one with evidence it
   broke before — not for a one-off check.
 - Enforced by: lefthook — pre-commit runs biome on staged files; pre-push runs
-  `pnpm check` (biome + tsc) and `pnpm test`. No CI; nothing enforces E2E.
+  `pnpm check` (biome + tsc) and `pnpm test`. GitHub Actions (`.github/workflows/ci.yml`)
+  runs biome, tsc, unit tests, and E2E on every pull request and push to `main`; it
+  blocks a merge only where branch protection requires those checks.
 - Tests live in `src/**` as `*.test.ts(x)` beside the file under test (vitest +
   happy-dom), and in `e2e/*.spec.ts` (Playwright); new tests follow the neighbouring files.
 - Risk areas: `src/game` — chess move/state logic; a subtle bug corrupts games silently.

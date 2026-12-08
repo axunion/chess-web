@@ -311,6 +311,49 @@ describe("engineAdapter.bestMove()", () => {
     await expect(second).resolves.toMatchObject({ move: "d2d4" });
   });
 
+  it("when called again during the handshake, rejects the first call (EngineBusyError) and runs only the newer search", async () => {
+    const adapter = createEngineAdapter("/stockfish/mock.js");
+    const first = adapter.bestMove("fen1", "easy");
+    const firstRejection =
+      expect(first).rejects.toBeInstanceOf(EngineBusyError);
+    const second = adapter.bestMove("fen2", "easy");
+    await firstRejection;
+
+    const worker = latestWorker();
+    worker.emitMessage("uciok");
+    worker.emitMessage("readyok");
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(MockWorker.instances).toHaveLength(1);
+    expect(worker.posted.filter((c) => c.startsWith("position"))).toEqual([
+      "position fen fen2",
+    ]);
+    worker.emitMessage("bestmove d2d4");
+    await expect(second).resolves.toMatchObject({ move: "d2d4" });
+  });
+
+  it("rejects when the handshake times out, and the next call starts a fresh worker", async () => {
+    vi.useFakeTimers();
+    const adapter = createEngineAdapter("/stockfish/mock.js");
+    const failed = adapter.bestMove("fen", "easy");
+    const stalled = latestWorker();
+    const assertion = expect(failed).rejects.toThrow(/timed out/);
+    await vi.advanceTimersByTimeAsync(10_001);
+    await assertion;
+    expect(stalled.terminated).toBe(true);
+
+    const retry = adapter.bestMove("fen", "easy");
+    const fresh = latestWorker();
+    expect(fresh).not.toBe(stalled);
+    fresh.emitMessage("uciok");
+    fresh.emitMessage("readyok");
+    await Promise.resolve();
+    await Promise.resolve();
+    fresh.emitMessage("bestmove e2e4");
+    await expect(retry).resolves.toMatchObject({ move: "e2e4" });
+  });
+
   it("rejects the pending call and terminates the worker when the worker crashes mid-search", async () => {
     const { adapter, worker } = await initializedAdapter();
 
