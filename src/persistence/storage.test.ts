@@ -38,6 +38,16 @@ describe("persistence/storage", () => {
     expect(loadGame()).toEqual(drawn);
   });
 
+  it("returns null and clears the key when resignedBy is not a color", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...SAMPLE, resignedBy: "white" }),
+    );
+
+    expect(loadGame()).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
   it("returns null and clears the key when drawAgreed is present but not a boolean", () => {
     localStorage.setItem(
       STORAGE_KEY,
